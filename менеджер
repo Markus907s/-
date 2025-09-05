@@ -1,0 +1,89 @@
+import os
+from tkinter import *
+from tkinter import ttk, messagebox
+from pathlib import Path
+
+
+class FileManager(Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("File Manager")
+        self.geometry("600x400")
+
+        # Панель сверху для отображения пути
+        self.path_label = Label(self, text=os.getcwd(), anchor='w')
+        self.path_label.pack(fill=X)
+
+        # Список файлов и папок
+        self.file_list = Listbox(self, selectmode=SINGLE)
+        self.file_list.pack(fill=BOTH, expand=True)
+        self.refresh_file_list()
+
+        # Меню навигации
+        menu_bar = Menu(self)
+        file_menu = Menu(menu_bar, tearoff=False)
+        file_menu.add_command(label="Обновить список", command=self.refresh_file_list)
+        file_menu.add_separator()
+        file_menu.add_command(label="Выход", command=self.quit)
+        menu_bar.add_cascade(label="Файл", menu=file_menu)
+        self.config(menu=menu_bar)
+
+        # Кнопки внизу панели
+        button_frame = Frame(self)
+        button_frame.pack(side=BOTTOM, fill=X)
+
+        Button(button_frame, text="Переименовать", command=self.rename).pack(side=LEFT)
+        Button(button_frame, text="Удалить", command=self.delete).pack(side=LEFT)
+        Button(button_frame, text="Создать папку", command=self.create_folder).pack(side=RIGHT)
+
+    def refresh_file_list(self):
+        """Обновляет список файлов и папок"""
+        directory = os.getcwd()
+        files_and_folders = sorted(os.listdir(directory))
+        self.file_list.delete(0, END)
+        for item in files_and_folders:
+            self.file_list.insert(END, item)
+
+    def rename(self):
+        selected_item = self.file_list.curselection()
+        if not selected_item:
+            return
+        old_name = self.file_list.get(selected_item)
+        new_name = simpledialog.askstring("Переименовать", f"Введите новое название для '{old_name}'")
+        if new_name is None or new_name.strip() == "":
+            return
+        try:
+            os.rename(old_name, new_name)
+            self.refresh_file_list()
+        except Exception as e:
+            messagebox.showerror("Ошибка", str(e))
+
+    def delete(self):
+        selected_item = self.file_list.curselection()
+        if not selected_item:
+            return
+        filename = self.file_list.get(selected_item)
+        result = messagebox.askyesno("Подтверждение удаления", f"Удалить '{filename}'?")
+        if result:
+            try:
+                if os.path.isdir(filename):
+                    os.rmdir(filename)
+                else:
+                    os.remove(filename)
+                self.refresh_file_list()
+            except Exception as e:
+                messagebox.showerror("Ошибка", str(e))
+
+    def create_folder(self):
+        folder_name = simpledialog.askstring("Новая папка", "Введите название новой папки:")
+        if folder_name is None or folder_name.strip() == "":
+            return
+        try:
+            os.mkdir(folder_name)
+            self.refresh_file_list()
+        except Exception as e:
+            messagebox.showerror("Ошибка", str(e))
+
+if __name__ == "__main__":
+    app = FileManager()
+    app.mainloop()
